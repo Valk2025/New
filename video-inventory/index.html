@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f4f1ea">
+    <meta name="description" content="A local inventory for videos and their production details.">
+    <title>Framebase — Video Inventory</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar">
+        <a class="brand" href="./" aria-label="Framebase home">
+          <span class="brand-mark">F</span>
+          <span>framebase</span>
+        </a>
+
+        <nav class="primary-nav" aria-label="Primary navigation">
+          <button class="nav-item is-active" type="button" data-view="inventory">
+            <span aria-hidden="true">▦</span> Inventory
+          </button>
+          <button class="nav-item" type="button" data-view="activity">
+            <span aria-hidden="true">↗</span> Activity
+          </button>
+          <button class="nav-item" type="button" data-view="masters">
+            <span aria-hidden="true">◫</span> Master videos
+          </button>
+        </nav>
+
+        <div class="sidebar-bottom">
+          <div class="storage-card">
+            <span class="storage-icon" aria-hidden="true">◉</span>
+            <div>
+              <strong>Local inventory</strong>
+              <span>Saved in this browser</span>
+            </div>
+          </div>
+          <p>Framebase <span>v1.0</span></p>
+        </div>
+      </aside>
+
+      <main>
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">Video operations</p>
+            <h1>Video inventory</h1>
+          </div>
+          <div class="topbar-actions">
+            <button id="json-save-button" class="button button-secondary" type="button">Save JSON</button>
+            <button id="export-button" class="button button-secondary" type="button">Export CSV</button>
+            <button id="add-button" class="button button-primary" type="button">
+              <span aria-hidden="true">＋</span> Add video
+            </button>
+          </div>
+        </header>
+
+        <section id="inventory-view" class="view">
+          <div class="summary-grid" aria-label="Inventory summary">
+            <article class="summary-card">
+              <span class="summary-label">Total videos</span>
+              <strong id="total-count">0</strong>
+              <small>in your inventory</small>
+            </article>
+            <article class="summary-card">
+              <span class="summary-label">Strike total</span>
+              <strong id="strike-total">0</strong>
+              <small>across all videos</small>
+            </article>
+            <article class="summary-card">
+              <span class="summary-label">Master vid count</span>
+              <strong id="master-count">0</strong>
+              <small>main-category videos</small>
+            </article>
+            <article class="summary-card summary-card-accent">
+              <span class="summary-label">Total runtime</span>
+              <strong id="runtime-total">0m</strong>
+              <small>across all videos</small>
+            </article>
+          </div>
+
+          <section class="inventory-panel" aria-labelledby="inventory-heading">
+            <div class="panel-heading">
+              <div>
+                <h2 id="inventory-heading">All videos</h2>
+                <p id="result-count">0 videos</p>
+              </div>
+              <div class="toolbar">
+                <label class="search">
+                  <span aria-hidden="true">⌕</span>
+                  <input id="search-input" type="search" placeholder="Search title, category, owner…" aria-label="Search inventory">
+                </label>
+                <label class="select-wrap">
+                  <span class="sr-only">Filter by status</span>
+                  <select id="status-filter">
+                    <option value="all">All statuses</option>
+                    <option value="Available">Available</option>
+                    <option value="In review">In review</option>
+                    <option value="Archived">Archived</option>
+                  </select>
+                </label>
+                <label class="select-wrap">
+                  <span class="sr-only">Sort inventory</span>
+                  <select id="sort-select">
+                    <option value="updated">Recently updated</option>
+                    <option value="title">Title A–Z</option>
+                    <option value="duration">Longest duration</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+
+            <div id="inventory-list" class="inventory-list" role="list"></div>
+            <div id="empty-state" class="empty-state" hidden>
+              <span aria-hidden="true">◫</span>
+              <h3>No videos found</h3>
+              <p>Try another search or add a video to your inventory.</p>
+              <button id="empty-add-button" class="button button-primary" type="button">Add video</button>
+            </div>
+          </section>
+        </section>
+
+        <section id="activity-view" class="view" hidden>
+          <div class="activity-panel">
+            <div>
+              <p class="eyebrow">Audit trail</p>
+              <h2>Recent activity</h2>
+            </div>
+            <div id="activity-list" class="activity-list"></div>
+          </div>
+        </section>
+
+        <section id="master-view" class="view" hidden>
+          <div class="master-heading">
+            <div>
+              <p class="eyebrow">Master library</p>
+              <h2>Master videos</h2>
+              <p id="master-result-count">0 master videos</p>
+            </div>
+          </div>
+          <div id="master-list" class="master-list"></div>
+        </section>
+      </main>
+    </div>
+
+    <dialog id="video-dialog" class="dialog">
+      <form id="video-form" method="dialog">
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">Inventory record</p>
+            <h2 id="dialog-title">Add video</h2>
+          </div>
+          <button id="close-dialog" class="icon-button" type="button" aria-label="Close">×</button>
+        </div>
+
+        <input id="video-id" type="hidden">
+        <div class="form-grid">
+          <div class="field field-wide file-picker">
+            <span>Video file</span>
+            <div class="file-picker-actions">
+              <input id="video-file" name="videoFile" type="file" accept="video/*">
+              <button id="play-local-video" class="button button-secondary" type="button">Play local video</button>
+            </div>
+            <small>Choose a local video to play it and extract its title, duration, dimensions, size, type, and modified date.</small>
+          </div>
+          <div id="local-video-container" class="local-video-container field-wide" hidden>
+            <video id="local-video-player" controls playsinline preload="metadata"></video>
+          </div>
+          <div id="file-details" class="file-details field-wide" hidden></div>
+          <div id="thumbnail-preview" class="thumbnail-preview field-wide" hidden>
+            <span>Extracted thumbnail</span>
+            <img id="thumbnail-image" alt="Extracted video thumbnail">
+            <div id="thumbnail-controls" class="thumbnail-controls" hidden>
+              <label for="thumbnail-seek">
+                <span>Choose frame</span>
+                <strong id="thumbnail-time">0:00</strong>
+              </label>
+              <input id="thumbnail-seek" type="range" min="0" max="1" step="0.1" value="0">
+              <button id="capture-thumbnail" class="button button-secondary" type="button">Capture frame</button>
+            </div>
+          </div>
+          <div id="screenshot-gallery" class="screenshot-gallery field-wide" hidden></div>
+          <label class="field field-wide">
+            <span>Video title <em>*</em></span>
+            <input id="title" name="title" required maxlength="100" readonly>
+          </label>
+          <label class="field">
+            <span>Main category <em>*</em></span>
+            <select id="category" name="category" required>
+              <option>Master</option>
+              <option>Sub-edit</option>
+              <option>Camera angle</option>
+            </select>
+          </label>
+          <label id="master-field" class="field field-wide" hidden>
+            <span>Master video</span>
+            <select id="master-video" name="masterVideo">
+              <option value="">No master selected</option>
+            </select>
+            <small>Only available master videos can be selected.</small>
+          </label>
+          <label class="field">
+            <span>Genre <em>*</em></span>
+            <select id="genre" name="genre" required>
+              <option value="">Not set</option>
+              <option>SX</option>
+              <option>SPK</option>
+              <option>STRP</option>
+              <option>HSPK</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Strike count</span>
+            <input id="strike-count" name="strikeCount" type="number" min="0" max="999999" placeholder="0">
+          </label>
+          <label class="field">
+            <span>Status</span>
+            <select id="status" name="status">
+              <option>Available</option>
+              <option>In review</option>
+              <option>Archived</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Owner</span>
+            <input id="owner" name="owner" maxlength="60" placeholder="Name or team">
+          </label>
+          <label class="field">
+            <span>Location</span>
+            <input id="location" name="location" maxlength="80" placeholder="Folder or drive">
+          </label>
+          <label class="field">
+            <span>Duration <em>*</em></span>
+            <input id="duration" name="duration" type="number" required min="1" max="86400" step="1" placeholder="Seconds">
+            <small>Extracted from the selected video file when available.</small>
+          </label>
+          <label class="field">
+            <span>Creation date</span>
+            <input id="recorded-on" name="recordedOn" type="date">
+          </label>
+          <label class="field field-wide">
+            <span>Source URL or file path</span>
+            <input id="source" name="source" maxlength="250" placeholder="https://… or /media/file.mp4">
+          </label>
+          <label class="field field-wide">
+            <span>Tags</span>
+            <input id="tags" name="tags" maxlength="120" placeholder="campaign, social, 4K">
+            <small>Separate tags with commas</small>
+          </label>
+          <label class="field field-wide">
+            <span>Notes</span>
+            <textarea id="notes" name="notes" maxlength="500" rows="4" placeholder="Usage rights, context, or production details…"></textarea>
+          </label>
+        </div>
+        <div class="dialog-actions">
+          <button id="delete-button" class="button button-danger" type="button" hidden>Delete</button>
+          <span class="dialog-spacer"></span>
+          <button id="cancel-dialog" class="button button-secondary" type="button">Cancel</button>
+          <button class="button button-primary" type="submit">Save video</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
